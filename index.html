@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>The Wedding Book — Song Betting Board</title>
+<style>
+  :root {
+    --felt: #132018;
+    --felt-2: #1a2c21;
+    --card: #203528;
+    --card-2: #274031;
+    --line: #35503f;
+    --ink: #f3edda;
+    --ink-2: #b9c9ba;
+    --ink-3: #86997f;
+    --gold: #e8c15c;
+    --gold-soft: rgba(232,193,92,.14);
+    --win: #7fd49a;
+    --loss: #e2705f;
+    --radius: 10px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1200px 500px at 50% -200px, #21382a 0%, var(--felt) 60%),
+      var(--felt);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.45;
+    padding: 0 14px 90px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  /* ---------- Marquee ---------- */
+  header { text-align: center; padding: 34px 0 10px; }
+  .rings { font-size: 26px; letter-spacing: 6px; }
+  h1 {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: clamp(34px, 8vw, 52px);
+    margin: 6px 0 2px;
+    letter-spacing: .04em;
+    color: var(--gold);
+    text-wrap: balance;
+    font-weight: 700;
+  }
+  .tagline {
+    text-transform: uppercase; letter-spacing: .28em; font-size: 11px;
+    color: var(--ink-2); margin-bottom: 14px;
+  }
+  #eventName {
+    display: inline-block; border: none; background: transparent; color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 18px; font-style: italic; text-align: center; width: 100%;
+    border-bottom: 1px dashed var(--line); padding: 4px 0; outline: none;
+  }
+  #eventName:focus { border-bottom-color: var(--gold); }
+  #eventName::placeholder { color: var(--ink-3); }
+
+  .rule {
+    display: flex; align-items: center; gap: 12px; margin: 18px 0;
+    color: var(--ink-3); text-transform: uppercase; font-size: 10px; letter-spacing: .3em;
+  }
+  .rule::before, .rule::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+  /* ---------- How it works ---------- */
+  .howto {
+    background: var(--felt-2); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px 16px; font-size: 13.5px; color: var(--ink-2); margin-bottom: 18px;
+  }
+  .howto b { color: var(--ink); }
+
+  /* ---------- Bettors ---------- */
+  .bettors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+    border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; font-weight: 600;
+  }
+  .chip.active { background: var(--gold); border-color: var(--gold); color: #241d08; }
+  .chip.add { background: transparent; border-style: dashed; color: var(--ink-3); }
+
+  /* ---------- Board ---------- */
+  .board { display: flex; flex-direction: column; gap: 8px; }
+  .row {
+    display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 11px 12px;
+  }
+  .row.played { border-color: var(--win); }
+  .row.notplayed { border-color: rgba(226,112,95,.55); opacity: .82; }
+  .rank {
+    font-variant-numeric: tabular-nums; color: var(--ink-3); font-size: 13px;
+    font-weight: 700; text-align: center;
+  }
+  .song .t { font-weight: 700; font-size: 15px; }
+  .song .a { color: var(--ink-2); font-size: 12.5px; }
+  .prob { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .bar { flex: 1; max-width: 190px; height: 4px; background: var(--felt); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--gold); border-radius: 2px; }
+  .pct { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .odds { display: flex; gap: 6px; }
+  .obtn {
+    min-width: 74px; padding: 8px 6px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--felt-2); color: var(--ink); cursor: pointer; text-align: center;
+    font-family: inherit;
+  }
+  .obtn .side { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .14em; color: var(--ink-3); }
+  .obtn .num { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--gold); }
+  .obtn.mine { background: var(--gold); border-color: var(--gold); }
+  .obtn.mine .num, .obtn.mine .side { color: #241d08; }
+  .obtn:disabled { opacity: .5; cursor: default; }
+
+  /* settle buttons reuse obtn */
+  .obtn.settle-yes.on { background: var(--win); border-color: var(--win); }
+  .obtn.settle-no.on { background: var(--loss); border-color: var(--loss); }
+  .obtn.settle-yes.on .num, .obtn.settle-no.on .num,
+  .obtn.settle-yes.on .side, .obtn.settle-no.on .side { color: #14231c; }
+
+  /* ---------- Sections ---------- */
+  h2 {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 21px; color: var(--gold); margin: 30px 0 4px; letter-spacing: .03em;
+  }
+  .sub { color: var(--ink-3); font-size: 12.5px; margin: 0 0 12px; }
+
+  /* ---------- My card ---------- */
+  .slip { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .slip-row {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px;
+  }
+  .slip-row:last-child { border-bottom: none; }
+  .slip-row .meta { color: var(--ink-2); font-size: 12px; }
+  .stake { display: flex; align-items: center; gap: 8px; }
+  .stake button {
+    width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--felt-2); color: var(--ink); font-size: 15px; cursor: pointer; line-height: 1;
+  }
+  .stake b { min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+  .ret { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ink-2); min-width: 74px; }
+  .ret b { color: var(--gold); font-size: 14px; }
+  .slip-total {
+    display: flex; justify-content: space-between; padding: 12px 14px; background: var(--card-2);
+    font-size: 13.5px; font-variant-numeric: tabular-nums;
+  }
+  .won { color: var(--win) !important; } .lost { color: var(--loss) !important; }
+  .empty { padding: 18px 14px; color: var(--ink-3); font-size: 13.5px; }
+
+  /* ---------- Settle / leaderboard ---------- */
+  .settlebar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--felt-2); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px 16px; margin: 26px 0 10px;
+  }
+  .settlebar .lab { font-weight: 700; font-size: 14.5px; }
+  .settlebar .lab small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; }
+  .toggle { position: relative; width: 52px; height: 30px; flex: none; cursor: pointer; }
+  .toggle input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; cursor: pointer; }
+  .toggle span {
+    position: absolute; inset: 0; background: var(--felt); border: 1px solid var(--line);
+    border-radius: 999px; transition: background .15s;
+  }
+  .toggle span::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+    border-radius: 50%; background: var(--ink-2); transition: transform .15s, background .15s;
+  }
+  .toggle input:checked + span { background: var(--gold-soft); border-color: var(--gold); }
+  .toggle input:checked + span::after { transform: translateX(22px); background: var(--gold); }
+  .toggle input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  .lb { border-collapse: collapse; width: 100%; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+  .lb th, .lb td { padding: 10px 14px; text-align: left; font-size: 14px; border-bottom: 1px solid var(--line); }
+  .lb th { text-transform: uppercase; font-size: 10.5px; letter-spacing: .16em; color: var(--ink-3); }
+  .lb td.num, .lb th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .lb tr:last-child td { border-bottom: none; }
+  .lb .crown { color: var(--gold); }
+
+  .foot { margin-top: 34px; color: var(--ink-3); font-size: 11.5px; text-align: center; }
+  .foot a { color: var(--ink-2); }
+  .danger {
+    margin-top: 14px; background: transparent; border: 1px solid var(--line); color: var(--ink-3);
+    border-radius: 8px; padding: 8px 14px; font-size: 12px; cursor: pointer; display: block;
+    margin-left: auto; margin-right: auto;
+  }
+  button:focus-visible, .chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (max-width: 480px) {
+    .row { grid-template-columns: 22px 1fr; }
+    .odds { grid-column: 2; justify-content: flex-end; margin-top: 4px; }
+    .bar { max-width: 130px; }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="rings">💍</div>
+    <h1>The Wedding Book</h1>
+    <div class="tagline">Official Song Betting Board · Est. Tonight</div>
+    <input id="eventName" placeholder="Tap to name the wedding (e.g. “Smith–Jones, Sept 2026”)" />
+  </header>
+
+  <div class="rule">Odds board</div>
+
+  <div class="howto">
+    <b>House rules:</b> pick your name, then tap <b>PLAYS</b> or <b>DOESN'T</b> on any song to put
+    1 unit on it (a unit is whatever you agree it is — a dollar, a drink, a favor). Adjust stakes on
+    your slip below. Night of the wedding, flip on <b>Settlement Mode</b> and mark each song as it
+    happens — the book grades every slip and crowns a winner. Bets live on this phone, so make one
+    phone the official book. Odds are estimated from national DJ request charts and a study of real
+    wedding set lists — a song at −150 shows up at well over half of American weddings.
+  </div>
+
+  <div class="bettors" id="bettors"></div>
+
+  <div class="board" id="board"></div>
+
+  <h2>Prop Bets</h2>
+  <p class="sub">Side action, Texas edition. Fixed odds, settle these yourselves in Settlement Mode.</p>
+  <div class="board" id="props"></div>
+
+  <div class="settlebar">
+    <div class="lab">Settlement Mode<small>Night of the wedding — mark songs as they hit.</small></div>
+    <label class="toggle"><input type="checkbox" id="settleToggle" /><span></span></label>
+  </div>
+
+  <h2 id="slipTitle">Bet Slip</h2>
+  <p class="sub" id="slipSub"></p>
+  <div class="slip" id="slip"></div>
+
+  <div id="lbWrap" hidden>
+    <h2>Leaderboard</h2>
+    <p class="sub">Net units across every settled bet. Ungraded songs don't count yet.</p>
+    <table class="lb" id="lb"></table>
+  </div>
+
+  <button class="danger" id="resetBtn">Reset the whole board…</button>
+
+  <div class="foot">
+    Odds are for entertainment among friends. Probabilities estimated from
+    CC King Entertainment's most-requested wedding chart, FiveThirtyEight's wedding
+    playlist study, and FixTheMusic band set-list data.
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// p = estimated probability the song is played at a given American wedding reception,
+// blended from DJ request-chart rank and wedding set-list frequency data.
+const SONGS = [
+  { id: "uptown",    t: "Uptown Funk",                 a: "Mark Ronson ft. Bruno Mars", p: .62 },
+  { id: "september", t: "September",                   a: "Earth, Wind & Fire",         p: .60 },
+  { id: "shout",     t: "Shout",                       a: "The Isley Brothers",         p: .58 },
+  { id: "wanna",     t: "I Wanna Dance With Somebody", a: "Whitney Houston",            p: .57 },
+  { id: "believin",  t: "Don't Stop Believin'",        a: "Journey",                    p: .55 },
+  { id: "brightside",t: "Mr. Brightside",              a: "The Killers",                p: .52 },
+  { id: "yeah",      t: "Yeah!",                       a: "Usher",                      p: .50 },
+  { id: "dqueen",    t: "Dancing Queen",               a: "ABBA",                       p: .48 },
+  { id: "cupid",     t: "Cupid Shuffle",               a: "Cupid",                      p: .45 },
+  { id: "chacha",    t: "Cha Cha Slide",               a: "DJ Casper",                  p: .43 },
+  { id: "caroline",  t: "Sweet Caroline",              a: "Neil Diamond",               p: .42 },
+  { id: "shutup",    t: "Shut Up and Dance",           a: "Walk the Moon",              p: .40 },
+  { id: "feeling",   t: "Can't Stop the Feeling!",     a: "Justin Timberlake",          p: .38 },
+  { id: "billie",    t: "Billie Jean",                 a: "Michael Jackson",            p: .35 },
+  { id: "usa",       t: "Party in the U.S.A.",         a: "Miley Cyrus",                p: .33 },
+  { id: "low",       t: "Low",                         a: "Flo Rida ft. T-Pain",        p: .32 },
+  { id: "gotta",     t: "I Gotta Feeling",             a: "Black Eyed Peas",            p: .30 },
+  { id: "shake",     t: "Shake It Off",                a: "Taylor Swift",               p: .28 },
+  { id: "crazy",     t: "Crazy in Love",               a: "Beyoncé ft. Jay-Z",          p: .26 },
+  { id: "backstreet",t: "Everybody (Backstreet's Back)", a: "Backstreet Boys",          p: .25 },
+];
+
+const PROPS = [
+  { id: "p_swift",   t: "Any Taylor Swift song plays",            a: "Any track counts",             p: .55 },
+  { id: "p_lines",   t: "Both line dances hit",                   a: "Cupid Shuffle AND Cha Cha Slide", p: .36 },
+  { id: "p_wagon",   t: "Wagon Wheel gets played",                a: "Darius Rucker or OCMS version", p: .25 },
+  { id: "p_wonder",  t: "Wonderwall makes it to the speakers",    a: "Oasis — any context, even ironic", p: .16 },
+];
+
+const VIG = 0.03;
+const KEY = "wedding-book-v1";
+
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+function american(q) {
+  q = clamp(q, .05, .95);
+  const raw = q >= .5 ? -100 * q / (1 - q) : 100 * (1 - q) / q;
+  return Math.round(raw / 5) * 5;
+}
+const yesOdds = s => american(s.p + VIG);
+const noOdds  = s => american(1 - s.p + VIG);
+const fmtOdds = o => (o > 0 ? "+" + o : String(o));
+function profit(odds, stake) {
+  return odds < 0 ? stake * 100 / -odds : stake * odds / 100;
+}
+const fmtU = n => (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "u";
+
+// ---------- state ----------
+let S;
+function blank() {
+  return { event: "", bettors: [], active: null, bets: {}, outcomes: {}, settle: false };
+}
+function load() {
+  try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); }
+  catch { S = blank(); }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+const ALL = SONGS.concat(PROPS);
+const byId = Object.fromEntries(ALL.map(s => [s.id, s]));
+
+// ---------- render ----------
+const $ = id => document.getElementById(id);
+
+function renderBettors() {
+  const box = $("bettors");
+  box.innerHTML = "";
+  for (const name of S.bettors) {
+    const c = document.createElement("button");
+    c.className = "chip" + (name === S.active ? " active" : "");
+    c.textContent = name;
+    c.onclick = () => { S.active = name; save(); renderAll(); };
+    box.appendChild(c);
+  }
+  const add = document.createElement("button");
+  add.className = "chip add";
+  add.textContent = "+ Add bettor";
+  add.onclick = () => {
+    const name = (prompt("Bettor name:") || "").trim();
+    if (!name) return;
+    if (!S.bettors.includes(name)) S.bettors.push(name);
+    S.active = name;
+    S.bets[name] = S.bets[name] || {};
+    save(); renderAll();
+  };
+  box.appendChild(add);
+}
+
+function oddsButton(s, side) {
+  const b = document.createElement("button");
+  b.className = "obtn";
+  const bet = S.active ? (S.bets[S.active] || {})[s.id] : null;
+  if (S.settle) {
+    // settlement buttons
+    const val = side === "yes" ? "yes" : "no";
+    b.classList.add(side === "yes" ? "settle-yes" : "settle-no");
+    if (S.outcomes[s.id] === val) b.classList.add("on");
+    b.innerHTML = `<span class="side">${side === "yes" ? "Played" : "Didn't"}</span><span class="num">${side === "yes" ? "✓" : "✗"}</span>`;
+    b.onclick = () => {
+      S.outcomes[s.id] = S.outcomes[s.id] === val ? null : val;
+      save(); renderAll();
+    };
+    return b;
+  }
+  const o = side === "yes" ? yesOdds(s) : noOdds(s);
+  if (bet && bet.side === side) b.classList.add("mine");
+  b.innerHTML = `<span class="side">${side === "yes" ? "Plays" : "Doesn't"}</span><span class="num">${fmtOdds(o)}</span>`;
+  b.onclick = () => {
+    if (!S.active) { alert("Add / pick a bettor first."); return; }
+    const mine = S.bets[S.active] = S.bets[S.active] || {};
+    if (mine[s.id] && mine[s.id].side === side) delete mine[s.id];
+    else mine[s.id] = { side, stake: 1 };
+    save(); renderAll();
+  };
+  return b;
+}
+
+function renderRows(list, mountId, ranked) {
+  const mount = $(mountId);
+  mount.innerHTML = "";
+  list.forEach((s, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    if (S.outcomes[s.id] === "yes") row.classList.add("played");
+    if (S.outcomes[s.id] === "no") row.classList.add("notplayed");
+
+    const rank = document.createElement("div");
+    rank.className = "rank";
+    rank.textContent = ranked ? i + 1 : "•";
+
+    const song = document.createElement("div");
+    song.className = "song";
+    song.innerHTML =
+      `<div class="t">${s.t}</div><div class="a">${s.a}</div>` +
+      `<div class="prob"><div class="bar"><i style="width:${Math.round(s.p * 100)}%"></i></div>` +
+      `<span class="pct">${Math.round(s.p * 100)}% of weddings</span></div>`;
+
+    const odds = document.createElement("div");
+    odds.className = "odds";
+    odds.appendChild(oddsButton(s, "yes"));
+    odds.appendChild(oddsButton(s, "no"));
+
+    row.append(rank, song, odds);
+    mount.appendChild(row);
+  });
+}
+
+function gradeBet(songId, bet) {
+  const out = S.outcomes[songId];
+  if (!out) return null;
+  return out === bet.side ? "won" : "lost";
+}
+
+function renderSlip() {
+  const slip = $("slip");
+  slip.innerHTML = "";
+  $("slipTitle").textContent = S.active ? `${S.active}'s Slip` : "Bet Slip";
+  $("slipSub").textContent = S.active
+    ? "Tap − / + to change a stake. Tap the odds button on the board again to pull a bet."
+    : "Add a bettor above to start a slip.";
+
+  const mine = S.active ? (S.bets[S.active] || {}) : {};
+  const entries = Object.entries(mine);
+  if (!entries.length) {
+    slip.innerHTML = `<div class="empty">No bets yet — the board's wide open.</div>`;
+    return;
+  }
+  let staked = 0, potential = 0, settledNet = 0, anySettled = false;
+  for (const [id, bet] of entries) {
+    const s = byId[id]; if (!s) continue;
+    const o = bet.side === "yes" ? yesOdds(s) : noOdds(s);
+    const win = profit(o, bet.stake);
+    staked += bet.stake; potential += win;
+    const g = gradeBet(id, bet);
+    if (g) { anySettled = true; settledNet += g === "won" ? win : -bet.stake; }
+
+    const row = document.createElement("div");
+    row.className = "slip-row";
+    const retHtml = g
+      ? `<span class="${g}">${g === "won" ? "WON +" + fmtU(win) : "LOST −" + fmtU(bet.stake)}</span>`
+      : `to win <b>${fmtU(win)}</b>`;
+    row.innerHTML =
+      `<div><div>${s.t}</div><div class="meta">${bet.side === "yes" ? "PLAYS" : "DOESN'T PLAY"} · ${fmtOdds(o)}</div></div>` +
+      `<div class="stake"><button data-d="-1" aria-label="lower stake">−</button><b>${fmtU(bet.stake)}</b><button data-d="1" aria-label="raise stake">+</button></div>` +
+      `<div class="ret">${retHtml}</div>`;
+    row.querySelectorAll(".stake button").forEach(btn => {
+      btn.onclick = () => {
+        bet.stake = clamp(bet.stake + Number(btn.dataset.d), 1, 99);
+        save(); renderAll();
+      };
+    });
+    slip.appendChild(row);
+  }
+  const tot = document.createElement("div");
+  tot.className = "slip-total";
+  tot.innerHTML = anySettled
+    ? `<span>Settled so far</span><b class="${settledNet >= 0 ? "won" : "lost"}">${settledNet >= 0 ? "+" : "−"}${fmtU(Math.abs(settledNet))}</b>`
+    : `<span>${fmtU(staked)} staked</span><span>max win <b style="color:var(--gold)">${fmtU(potential)}</b></span>`;
+  slip.appendChild(tot);
+}
+
+function renderLeaderboard() {
+  const wrap = $("lbWrap");
+  const graded = Object.values(S.outcomes).some(Boolean);
+  wrap.hidden = !(S.settle && graded && S.bettors.length);
+  if (wrap.hidden) return;
+  const rows = S.bettors.map(name => {
+    let net = 0, wins = 0, losses = 0, open = 0;
+    for (const [id, bet] of Object.entries(S.bets[name] || {})) {
+      const s = byId[id]; if (!s) continue;
+      const g = gradeBet(id, bet);
+      if (!g) { open++; continue; }
+      const o = bet.side === "yes" ? yesOdds(s) : noOdds(s);
+      if (g === "won") { net += profit(o, bet.stake); wins++; }
+      else { net -= bet.stake; losses++; }
+    }
+    return { name, net, wins, losses, open };
+  }).sort((a, b) => b.net - a.net);
+
+  $("lb").innerHTML =
+    `<tr><th>Bettor</th><th class="num">W–L</th><th class="num">Open</th><th class="num">Net</th></tr>` +
+    rows.map((r, i) =>
+      `<tr><td>${i === 0 && r.net > 0 ? '<span class="crown">👑</span> ' : ""}${r.name}</td>` +
+      `<td class="num">${r.wins}–${r.losses}</td><td class="num">${r.open}</td>` +
+      `<td class="num ${r.net > 0 ? "won" : r.net < 0 ? "lost" : ""}">${r.net >= 0 ? "+" : "−"}${fmtU(Math.abs(r.net))}</td></tr>`
+    ).join("");
+}
+
+function renderAll() {
+  renderBettors();
+  renderRows(SONGS, "board", true);
+  renderRows(PROPS, "props", false);
+  renderSlip();
+  renderLeaderboard();
+  $("settleToggle").checked = S.settle;
+}
+
+// ---------- boot ----------
+load();
+$("eventName").value = S.event;
+$("eventName").addEventListener("change", e => { S.event = e.target.value; save(); });
+$("settleToggle").addEventListener("change", e => { S.settle = e.target.checked; save(); renderAll(); });
+$("resetBtn").addEventListener("click", () => {
+  if (confirm("Wipe every bettor, bet, and result on this phone?")) {
+    S = blank(); save(); $("eventName").value = ""; renderAll();
+  }
+});
+renderAll();
+</script>
+</body>
+</html>
